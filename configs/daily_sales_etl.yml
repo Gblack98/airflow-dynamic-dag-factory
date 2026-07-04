@@ -1,0 +1,25 @@
+dag_id: daily_sales_etl
+description: Daily sales ingestion, transformation and load into the warehouse
+schedule: "0 6 * * *"
+start_date: "2026-01-01"
+owner: data-engineering
+tags: [etl, sales, daily]
+tasks:
+  extract:
+    operator: python
+    callable: dag_factory.callables.extract
+    op_kwargs:
+      source: "s3://raw/sales/"
+  transform:
+    operator: python
+    callable: dag_factory.callables.transform
+    depends_on: [extract]
+  load_warehouse:
+    operator: bash
+    bash_command: "dbt run --select staging.sales+"
+    retries: 3
+    depends_on: [transform]
+  notify:
+    operator: python
+    callable: dag_factory.callables.notify
+    depends_on: [load_warehouse]

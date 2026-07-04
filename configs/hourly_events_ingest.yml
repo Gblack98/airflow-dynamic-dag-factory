@@ -1,0 +1,18 @@
+dag_id: hourly_events_ingest
+description: Hourly ingestion of product events from Kafka landing zone
+schedule: "@hourly"
+start_date: "2026-01-01"
+owner: data-platform
+tags: [ingestion, events]
+max_active_runs: 3
+tasks:
+  land_events:
+    operator: bash
+    bash_command: "python -m ingest.kafka_to_s3 --window '{{ data_interval_start }}'"
+  validate_schema:
+    operator: bash
+    bash_command: "python -m ingest.validate --window '{{ data_interval_start }}'"
+    depends_on: [land_events]
+  publish:
+    operator: empty
+    depends_on: [validate_schema]

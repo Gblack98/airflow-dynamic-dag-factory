@@ -1,0 +1,29 @@
+dag_id: weekly_reporting
+description: Weekly business reporting refresh, fan-out then fan-in
+schedule: "0 7 * * MON"
+start_date: "2026-01-01"
+owner: analytics
+tags: [reporting, weekly]
+default_args:
+  retries: 1
+tasks:
+  start:
+    operator: empty
+  refresh_finance_marts:
+    operator: bash
+    bash_command: "dbt run --select marts.finance"
+    depends_on: [start]
+  refresh_growth_marts:
+    operator: bash
+    bash_command: "dbt run --select marts.growth"
+    depends_on: [start]
+  export_dashboards:
+    operator: bash
+    bash_command: "python -m reporting.export --week '{{ ds }}'"
+    depends_on: [refresh_finance_marts, refresh_growth_marts]
+  notify:
+    operator: python
+    callable: dag_factory.callables.notify
+    op_kwargs:
+      channel: "#analytics"
+    depends_on: [export_dashboards]
